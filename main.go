@@ -3,6 +3,9 @@ package main
 import (
 	"errors"
 	"fmt"
+	"net"
+	"strconv"
+	"time"
 )
 
 type Host struct {
@@ -22,8 +25,8 @@ func main() {
 			isOnline: false,
 			latency:  0.08},
 		{
-			hostname: "Proxmox",
-			hostIP:   "10.3.40.6",
+			hostname: "UDM PRO",
+			hostIP:   "10.0.40.1",
 			hostPort: 443,
 			isOnline: true,
 			latency:  0.05},
@@ -34,11 +37,12 @@ func main() {
 			isOnline: true,
 			latency:  0.07},
 		{
-			hostname: "",
-			hostIP:   "",
+			hostname: "Pihole",
+			hostIP:   "10.3.40.6",
 			hostPort: 443,
 			isOnline: true,
 			latency:  0.06},
+
 	}
 
 	const appName = "Turtleware Monitor"
@@ -50,10 +54,23 @@ func main() {
 
 	for _, host := range hosts {
 
-		err := validateHost(host)
+		if err := validateHost(host); err != nil {
+			fmt.Printf("Error validating host %s: %v\n", host.hostname, err)
+			continue
+		}
+
+		online, latency, err := checkHost(host)
 
 		if err != nil {
-			fmt.Printf("Error validating host %s: %v\n", host.hostname, err)
+			fmt.Printf("Error checking host %s: %v\n", host.hostname, err)
+			continue
+		}
+
+		host.isOnline = online
+		host.latency = latency
+
+		if !host.isOnline {
+			fmt.Printf("Host %s is offline with latency %v\n", host.hostname, latency)
 			continue
 		}
 
@@ -93,9 +110,18 @@ func validateHost(host Host) error {
 	if host.hostPort <= 0 || host.hostPort > 65535 {
 		return errors.New("host port must be between 1 and 65535")
 	}
-	if host.latency < 0 {
-		return errors.New("latency cannot be negative")
-	}
 
 	return nil
+}
+
+func checkHost(host Host) (bool, float64, error) {
+    destintion := net.JoinHostPort(host.hostIP, strconv.Itoa(host.hostPort))
+	start := time.Now()
+	conn, err := net.DialTimeout("tcp", destintion, 2*time.Second)
+	if err != nil {
+		return false, 0, err
+	}
+	defer conn.Close()
+	end := time.Now()
+	return true, float64(end.Sub(start).Seconds()), nil
 }
