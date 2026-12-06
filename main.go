@@ -11,21 +11,23 @@ type Host struct {
 }
 
 func main() {
+	hosts := []Host{
+		{"TrueNAS", "10.3.40.174", 443, false, 0.08},
+		{"Proxmox", "10.3.40.6", 443, true, 0.05},
+		{"AdGuard", "10.3.40.33", 443, true, 0.07},
+	}
+
 	const appName = "Turtleware Monitor"
 	const appVersion = "0.0.1"
 
-	
-
-	truenas := Host{
-		hostname: "TrueNAS",
-		hostIP:   "10.3.40.174",
-		hostPort: 443,
-		isOnline: false,
-		latency: 0.08,
-	}
-	
 	printHeader(appName, appVersion)
-	printHost(truenas)
+
+	for _, host := range hosts {
+		printHost(host)
+		fmt.Println()
+	}
+
+	fmt.Println("  Hosts found:", len(hosts))
 }
 
 func printHeader(name, version string) {
@@ -45,6 +47,6 @@ func getHostStatus(isOnline bool) string {
 	if isOnline {
 		return "Online"
 	}
-	
+
 	return "Offline"
 }
