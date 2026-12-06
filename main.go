@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 type Host struct {
 	hostname string
@@ -12,9 +15,30 @@ type Host struct {
 
 func main() {
 	hosts := []Host{
-		{"TrueNAS", "10.3.40.174", 443, false, 0.08},
-		{"Proxmox", "10.3.40.6", 443, true, 0.05},
-		{"AdGuard", "10.3.40.33", 443, true, 0.07},
+		{
+			hostname: "TrueNAS",
+			hostIP:   "10.3.40.174",
+			hostPort: 443,
+			isOnline: false,
+			latency:  0.08},
+		{
+			hostname: "Proxmox",
+			hostIP:   "10.3.40.6",
+			hostPort: 443,
+			isOnline: true,
+			latency:  0.05},
+		{
+			hostname: "AdGuard",
+			hostIP:   "10.3.40.33",
+			hostPort: 443,
+			isOnline: true,
+			latency:  0.07},
+		{
+			hostname: "",
+			hostIP:   "",
+			hostPort: 443,
+			isOnline: true,
+			latency:  0.06},
 	}
 
 	const appName = "Turtleware Monitor"
@@ -22,12 +46,20 @@ func main() {
 
 	printHeader(appName, appVersion)
 
+	fmt.Println("Monitoring Hosts: ", len(hosts))
+
 	for _, host := range hosts {
+
+		err := validateHost(host)
+
+		if err != nil {
+			fmt.Printf("Error validating host %s: %v\n", host.hostname, err)
+			continue
+		}
+
 		printHost(host)
 		fmt.Println()
 	}
-
-	fmt.Println("  Hosts found:", len(hosts))
 }
 
 func printHeader(name, version string) {
@@ -49,4 +81,21 @@ func getHostStatus(isOnline bool) string {
 	}
 
 	return "Offline"
+}
+
+func validateHost(host Host) error {
+	if host.hostname == "" {
+		return errors.New("hostname cannot be empty")
+	}
+	if host.hostIP == "" {
+		return errors.New("host IP cannot be empty")
+	}
+	if host.hostPort <= 0 || host.hostPort > 65535 {
+		return errors.New("host port must be between 1 and 65535")
+	}
+	if host.latency < 0 {
+		return errors.New("latency cannot be negative")
+	}
+
+	return nil
 }
