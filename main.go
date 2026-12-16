@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -17,6 +18,9 @@ type Host struct {
 }
 
 func main() {
+
+	wg := sync.WaitGroup{}
+
 	hosts := []Host{
 		{
 			hostname: "TrueNAS",
@@ -51,42 +55,29 @@ func main() {
 
 	fmt.Println("Monitoring Hosts: ", len(hosts))
 
+	startTime := time.Now()
+
 	for i := range hosts {
 		host := &hosts[i] // Get a pointer to the current host in the slice
-
-		if err := validateHost(host); err != nil {
-			fmt.Printf("Error validating host %s: %v\n", host.hostname, err)
-			continue
-		}
-
-		online, latency, err := checkHost(host)
-
-		if err != nil {
-			fmt.Printf("Error checking host %s: %v\n", host.hostname, err)
-			host.isOnline = false
-			continue
-		}
-
-		if !online {
-			fmt.Printf("Host %s is offline\n", host.hostname)
-			continue
-		}
-
-		host.isOnline = online
-		host.latency = latency
-
-		fmt.Println()
+		wg.Add(1)
+		go monitorHosts(host, &wg)
 	}
+
+	wg.Wait()
+
+	completionTime := time.Since(startTime)
+	fmt.Printf("All hosts monitored in %v\n", completionTime)
+	fmt.Println()
 
 	for i := range hosts {
 		host := &hosts[i] // Get a pointer to the current host in the slice
 		printHost(host)
 	}
+
 }
 
 func printHeader(name, version string) {
 	fmt.Printf("%s v%s \n", name, version)
-	fmt.Println()
 }
 
 func printHost(host *Host) {
@@ -129,4 +120,33 @@ func checkHost(host *Host) (bool, float64, error) {
 	defer conn.Close()
 	end := time.Now()
 	return true, float64(end.Sub(start).Milliseconds()), nil
+}
+
+func monitorHosts(host *Host, wg *sync.WaitGroup) {
+
+	defer wg.Done() // Decrement the counter when the goroutine completes
+
+	fmt.Printf("Monitoring Host: %s\n", host.hostname)
+	if err := validateHost(host); err != nil {
+		fmt.Printf("Error validating host %s: %v\n", host.hostname, err)
+	}
+
+	online, latency, err := checkHost(host)
+
+	if err != nil {
+		fmt.Printf("Error checking host %s: %v\n", host.hostname, err)
+		host.isOnline = false
+		host.latency = 0
+	}
+
+	if !online {
+		fmt.Printf("Host %s is offline\n", host.hostname)
+		host.isOnline = false
+		host.latency = 0
+	}
+
+	host.isOnline = online
+	host.latency = latency
+
+	fmt.Printf("Completed Monitoring: %s\n", host.hostname)
 }

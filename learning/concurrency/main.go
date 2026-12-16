@@ -10,11 +10,9 @@ func main() {
 	var wg sync.WaitGroup
 
 	executionTime := time.Now()
-	wg.Add(1)// Increment the WaitGroup counter for the first task
+	wg.Add(3)// Increment the WaitGroup counter for the first task
 	go runTask("Truenas Check", &wg)	
-	wg.Add(1)
 	go runTask("Proxmox Check", &wg)	
-	wg.Add(1)
 	go runTask("AdGuard Check", &wg)	
 
 	wg.Wait() // Wait for all goroutines to complete
