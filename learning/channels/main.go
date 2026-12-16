@@ -2,16 +2,24 @@ package main
 
 import (
 	"fmt"
-	"time"
 )
+
 func main() {
-	messages := make(chan string)
+	messages := make(chan string, 3)
 
-	go sendMessage("Hello", messages)
+	sendMessage("Hello", messages)
+	sendMessage("World", messages)
+	sendMessage("Turtleware", messages)
 
-	go receiveMessage(messages)
+	fmt.Printf("Message Length: %d\n", len(messages))
+	fmt.Printf("Message Size: %d\n", cap(messages))
 
-	time.Sleep(1 * time.Second) // Wait for goroutines to finish
+	receiveMessage(messages)
+	receiveMessage(messages)
+	receiveMessage(messages)
+
+	fmt.Printf("Message Length: %d\n", len(messages))
+	fmt.Printf("Message Size: %d\n", cap(messages))
 }
 
 func sendMessage(message string, messages chan<- string) {
