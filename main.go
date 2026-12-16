@@ -19,8 +19,10 @@ type Host struct {
 
 func main() {
 
+	// 1. Create the WaitGroup.
 	wg := sync.WaitGroup{}
-
+    
+	// 2. Define your hosts.
 	hosts := []Host{
 		{
 			hostname: "TrueNAS",
@@ -48,32 +50,37 @@ func main() {
 			latency:  0.06},
 	}
 
+    // 3. Create the buffered Host results channel.
+	results := make(chan Host, 3)
+
+    // 4. Print the application header.
 	const appName = "Turtleware Monitor"
 	const appVersion = "0.0.1"
-
 	printHeader(appName, appVersion)
-
 	fmt.Println("Monitoring Hosts: ", len(hosts))
 
+    // 5. Record the monitoring start time.
 	startTime := time.Now()
 
-	for i := range hosts {
+    // 6. Loop through the hosts.
+    for i := range hosts {
 		host := &hosts[i] // Get a pointer to the current host in the slice
 		wg.Add(1)
-		go monitorHosts(host, &wg)
+		go monitorHosts(host, &wg, results)
 	}
 
-	wg.Wait()
+    // 7. Launch closeWhenDone as a goroutine.
+	go closeWhenDone(results, &wg)
 
+    // 8. Call receiveResults normally.
+    receiveResults(results)
+
+    // 9. Calculate the total execution time.
 	completionTime := time.Since(startTime)
+
+    // 10. Print the monitoring completion message.
 	fmt.Printf("All hosts monitored in %v\n", completionTime)
 	fmt.Println()
-
-	for i := range hosts {
-		host := &hosts[i] // Get a pointer to the current host in the slice
-		printHost(host)
-	}
-
 }
 
 func printHeader(name, version string) {
@@ -122,7 +129,7 @@ func checkHost(host *Host) (bool, float64, error) {
 	return true, time.Since(start).Seconds() * 1000, nil
 }
 
-func monitorHosts(host *Host, wg *sync.WaitGroup) {
+func monitorHosts(host *Host, wg *sync.WaitGroup, results chan<- Host) {
 
 	defer wg.Done() // Decrement the counter when the goroutine completes
 
@@ -141,5 +148,22 @@ func monitorHosts(host *Host, wg *sync.WaitGroup) {
 	host.isOnline = online
 	host.latency = latency
 
+	results <- *host // Send the updated host back to the main goroutine
 	fmt.Printf("Completed Monitoring: %s\n", host.hostname)
+}
+
+func receiveResults(results <-chan Host) {
+	for host := range results {
+		printHost(&host)
+		fmt.Println()
+	}
+}
+
+func closeWhenDone(messages chan<- Host, wg *sync.WaitGroup) {
+
+    // 1. Wait for all producers to finish.
+    wg.Wait()
+
+    // 2. Close the channel.
+    close(messages)
 }
