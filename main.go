@@ -66,13 +66,13 @@ func main() {
 			continue
 		}
 
-		host.isOnline = online
-		host.latency = latency
-
-		if !host.isOnline {
-			fmt.Printf("Host %s is offline with latency %v\n", host.hostname, latency)
+		if !online {
+			fmt.Printf("Host %s is offline\n", host.hostname)
 			continue
 		}
+
+		host.isOnline = online
+		host.latency = latency
 
 		printHost(host)
 		fmt.Println()
@@ -123,5 +123,5 @@ func checkHost(host Host) (bool, float64, error) {
 	}
 	defer conn.Close()
 	end := time.Now()
-	return true, float64(end.Sub(start).Seconds()), nil
+	return true, float64(end.Sub(start).Milliseconds()), nil
 }
