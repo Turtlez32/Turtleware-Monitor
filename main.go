@@ -13,9 +13,18 @@ type Host struct {
 	hostname string
 	hostIP   string
 	hostPort int
-	isOnline bool
+	status   HostStatus
 	latency  float64
 }
+
+type HostStatus int
+
+const (
+	Unchecked HostStatus = iota
+	Online
+	Offline
+	Invalid
+)
 
 func main() {
 	wg := sync.WaitGroup{}
@@ -37,6 +46,10 @@ func main() {
 			hostname: "Pihole",
 			hostIP:   "10.3.40.6",
 			hostPort: 443},
+		{
+			hostname: "test",
+			hostIP:   "10.3.40.33",
+			hostPort: 122},
 	}
 
 	results := make(chan Host, 3)
@@ -72,48 +85,59 @@ func printHost(host *Host) {
 	fmt.Println("  Host Name:", host.hostname)
 	fmt.Println("  Host IP:", host.hostIP)
 	fmt.Printf("  Host Port: %v\n", host.hostPort)
-	fmt.Printf("  Host Status: %s\n", getHostStatus(host.isOnline))
+	fmt.Printf("  Host Status: %s\n", getHostStatus(host.status))
 
-	if !host.isOnline {
+	if host.status == Offline {
 		fmt.Printf("  Latency: N/A\n")
 	} else {
 		fmt.Printf("  Latency: %.2f ms\n", host.latency)
 	}
-	
+
 }
 
-func getHostStatus(isOnline bool) string {
-	if isOnline {
-		return "Online"
-	}
+func getHostStatus(status HostStatus) string {
 
-	return "Offline"
+	switch status {
+	case Online:
+		return "Online"
+	case Offline:
+		return "Offline"
+	case Invalid:
+		return "Unknown"
+	case Unchecked:
+		return "Unchecked"
+	default:
+		return "Unknown"
+	}
 }
 
 func validateHost(host *Host) error {
 	if host.hostname == "" {
+		host.status = Invalid
 		return errors.New("hostname cannot be empty")
 	}
 	if host.hostIP == "" {
+		host.status = Invalid
 		return errors.New("host IP cannot be empty")
 	}
 	if host.hostPort <= 0 || host.hostPort > 65535 {
+		host.status = Invalid
 		return errors.New("host port must be between 1 and 65535")
 	}
 
 	return nil
 }
 
-func checkHost(host *Host) (bool, float64, error) {
+func checkHost(host *Host) (HostStatus, float64, error) {
 	destination := net.JoinHostPort(host.hostIP, strconv.Itoa(host.hostPort))
 	start := time.Now()
 	conn, err := net.DialTimeout("tcp", destination, 2*time.Second)
 	if err != nil {
-		return false, 0, err
+		return 2, 0, err
 	}
 	defer conn.Close()
 
-	return true, time.Since(start).Seconds() * 1000, nil
+	return 1, time.Since(start).Seconds() * 1000, nil
 }
 
 func monitorHost(host *Host, wg *sync.WaitGroup, results chan<- Host) {
@@ -126,13 +150,13 @@ func monitorHost(host *Host, wg *sync.WaitGroup, results chan<- Host) {
 		return
 	}
 
-	online, latency, err := checkHost(host)
+	status, latency, err := checkHost(host)
 
-	if err != nil || !online {
+	if err != nil {
 		fmt.Printf("Host %s is unavailable: %v\n", host.hostname, err)
 	}
 
-	host.isOnline = online
+	host.status = status
 	host.latency = latency
 
 	results <- *host // Send the updated host back to the main goroutine
