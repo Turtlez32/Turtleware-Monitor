@@ -52,14 +52,16 @@ func main() {
 
 	fmt.Println("Monitoring Hosts: ", len(hosts))
 
-	for _, host := range hosts {
+	for i := range hosts {
 
-		if err := validateHost(host); err != nil {
+		host := &hosts[i] // Get a pointer to the current host in the slice
+
+		if err := validateHost(*host); err != nil {
 			fmt.Printf("Error validating host %s: %v\n", host.hostname, err)
 			continue
 		}
 
-		online, latency, err := checkHost(host)
+		online, latency, err := checkHost(*host)
 
 		if err != nil {
 			fmt.Printf("Error checking host %s: %v\n", host.hostname, err)
@@ -74,7 +76,7 @@ func main() {
 		host.isOnline = online
 		host.latency = latency
 
-		printHost(host)
+		printHost(*host)
 		fmt.Println()
 	}
 }
