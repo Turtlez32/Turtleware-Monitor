@@ -89,7 +89,7 @@ func printHost(host *Host) {
 
 	if host.status == Online {
 		fmt.Printf("  Latency: %.2f ms\n", host.latency)
-	} else  {
+	} else {
 		fmt.Printf("  Latency: N/A\n")
 	}
 
