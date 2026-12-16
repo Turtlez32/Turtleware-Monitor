@@ -24,27 +24,19 @@ func main() {
 		{
 			hostname: "TrueNAS",
 			hostIP:   "10.3.40.174",
-			hostPort: 443,
-			isOnline: false,
-			latency:  0.08},
+			hostPort: 443},
 		{
 			hostname: "UDM PRO",
 			hostIP:   "10.0.40.1",
-			hostPort: 443,
-			isOnline: true,
-			latency:  0.05},
+			hostPort: 443},
 		{
 			hostname: "AdGuard",
 			hostIP:   "10.3.40.33",
-			hostPort: 443,
-			isOnline: true,
-			latency:  0.07},
+			hostPort: 443},
 		{
 			hostname: "Pihole",
 			hostIP:   "10.3.40.6",
-			hostPort: 443,
-			isOnline: true,
-			latency:  0.06},
+			hostPort: 443},
 	}
 
 	results := make(chan Host, 3)
@@ -59,7 +51,7 @@ func main() {
 	for i := range hosts {
 		host := &hosts[i] // Get a pointer to the current host in the slice
 		wg.Add(1)
-		go monitorHosts(host, &wg, results)
+		go monitorHost(host, &wg, results)
 	}
 
 	go closeWhenDone(results, &wg)
@@ -81,7 +73,13 @@ func printHost(host *Host) {
 	fmt.Println("  Host IP:", host.hostIP)
 	fmt.Printf("  Host Port: %v\n", host.hostPort)
 	fmt.Printf("  Host Status: %s\n", getHostStatus(host.isOnline))
-	fmt.Printf("  Latency: %.2f ms\n", host.latency)
+
+	if !host.isOnline {
+		fmt.Printf("  Latency: N/A\n")
+	} else {
+		fmt.Printf("  Latency: %.2f ms\n", host.latency)
+	}
+	
 }
 
 func getHostStatus(isOnline bool) string {
@@ -107,9 +105,9 @@ func validateHost(host *Host) error {
 }
 
 func checkHost(host *Host) (bool, float64, error) {
-	destintion := net.JoinHostPort(host.hostIP, strconv.Itoa(host.hostPort))
+	destination := net.JoinHostPort(host.hostIP, strconv.Itoa(host.hostPort))
 	start := time.Now()
-	conn, err := net.DialTimeout("tcp", destintion, 2*time.Second)
+	conn, err := net.DialTimeout("tcp", destination, 2*time.Second)
 	if err != nil {
 		return false, 0, err
 	}
@@ -118,7 +116,7 @@ func checkHost(host *Host) (bool, float64, error) {
 	return true, time.Since(start).Seconds() * 1000, nil
 }
 
-func monitorHosts(host *Host, wg *sync.WaitGroup, results chan<- Host) {
+func monitorHost(host *Host, wg *sync.WaitGroup, results chan<- Host) {
 
 	defer wg.Done() // Decrement the counter when the goroutine completes
 
