@@ -56,12 +56,12 @@ func main() {
 
 		host := &hosts[i] // Get a pointer to the current host in the slice
 
-		if err := validateHost(*host); err != nil {
+		if err := validateHost(host); err != nil {
 			fmt.Printf("Error validating host %s: %v\n", host.hostname, err)
 			continue
 		}
 
-		online, latency, err := checkHost(*host)
+		online, latency, err := checkHost(host)
 
 		if err != nil {
 			fmt.Printf("Error checking host %s: %v\n", host.hostname, err)
@@ -76,7 +76,7 @@ func main() {
 		host.isOnline = online
 		host.latency = latency
 
-		printHost(*host)
+		printHost(host)
 		fmt.Println()
 	}
 }
@@ -86,7 +86,7 @@ func printHeader(name, version string) {
 	fmt.Println()
 }
 
-func printHost(host Host) {
+func printHost(host *Host) {
 	fmt.Println("  Host Name:", host.hostname)
 	fmt.Println("  Host IP:", host.hostIP)
 	fmt.Printf("  Host Port: %v\n", host.hostPort)
@@ -102,7 +102,7 @@ func getHostStatus(isOnline bool) string {
 	return "Offline"
 }
 
-func validateHost(host Host) error {
+func validateHost(host *Host) error {
 	if host.hostname == "" {
 		return errors.New("hostname cannot be empty")
 	}
@@ -116,7 +116,7 @@ func validateHost(host Host) error {
 	return nil
 }
 
-func checkHost(host Host) (bool, float64, error) {
+func checkHost(host *Host) (bool, float64, error) {
     destintion := net.JoinHostPort(host.hostIP, strconv.Itoa(host.hostPort))
 	start := time.Now()
 	conn, err := net.DialTimeout("tcp", destintion, 2*time.Second)
