@@ -42,7 +42,6 @@ func main() {
 			hostPort: 443,
 			isOnline: true,
 			latency:  0.06},
-
 	}
 
 	const appName = "Turtleware Monitor"
@@ -53,7 +52,6 @@ func main() {
 	fmt.Println("Monitoring Hosts: ", len(hosts))
 
 	for i := range hosts {
-
 		host := &hosts[i] // Get a pointer to the current host in the slice
 
 		if err := validateHost(host); err != nil {
@@ -65,6 +63,7 @@ func main() {
 
 		if err != nil {
 			fmt.Printf("Error checking host %s: %v\n", host.hostname, err)
+			host.isOnline = false
 			continue
 		}
 
@@ -76,8 +75,12 @@ func main() {
 		host.isOnline = online
 		host.latency = latency
 
-		printHost(host)
 		fmt.Println()
+	}
+
+	for i := range hosts {
+		host := &hosts[i] // Get a pointer to the current host in the slice
+		printHost(host)
 	}
 }
 
@@ -117,7 +120,7 @@ func validateHost(host *Host) error {
 }
 
 func checkHost(host *Host) (bool, float64, error) {
-    destintion := net.JoinHostPort(host.hostIP, strconv.Itoa(host.hostPort))
+	destintion := net.JoinHostPort(host.hostIP, strconv.Itoa(host.hostPort))
 	start := time.Now()
 	conn, err := net.DialTimeout("tcp", destintion, 2*time.Second)
 	if err != nil {
