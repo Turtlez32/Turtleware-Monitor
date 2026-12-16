@@ -85,7 +85,7 @@ func printHost(host *Host) {
 	fmt.Println("  Host IP:", host.hostIP)
 	fmt.Printf("  Host Port: %v\n", host.hostPort)
 	fmt.Printf("  Host Status: %s\n", getHostStatus(host.isOnline))
-	fmt.Printf("  Latency: %v ms\n", host.latency)
+	fmt.Printf("  Latency: %.2f ms\n", host.latency)
 }
 
 func getHostStatus(isOnline bool) string {
@@ -118,8 +118,8 @@ func checkHost(host *Host) (bool, float64, error) {
 		return false, 0, err
 	}
 	defer conn.Close()
-	end := time.Now()
-	return true, float64(end.Sub(start).Milliseconds()), nil
+
+	return true, time.Since(start).Seconds() * 1000, nil
 }
 
 func monitorHosts(host *Host, wg *sync.WaitGroup) {
@@ -129,20 +129,13 @@ func monitorHosts(host *Host, wg *sync.WaitGroup) {
 	fmt.Printf("Monitoring Host: %s\n", host.hostname)
 	if err := validateHost(host); err != nil {
 		fmt.Printf("Error validating host %s: %v\n", host.hostname, err)
+		return
 	}
 
 	online, latency, err := checkHost(host)
 
-	if err != nil {
-		fmt.Printf("Error checking host %s: %v\n", host.hostname, err)
-		host.isOnline = false
-		host.latency = 0
-	}
-
-	if !online {
-		fmt.Printf("Host %s is offline\n", host.hostname)
-		host.isOnline = false
-		host.latency = 0
+	if err != nil || !online {
+		fmt.Printf("Host %s is unavailable: %v\n", host.hostname, err)
 	}
 
 	host.isOnline = online
