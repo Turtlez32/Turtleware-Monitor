@@ -3,33 +3,43 @@ package main
 import (
 	"fmt"
 	"sync"
+	"time"
 )
 
 func main() {
-	wg := sync.WaitGroup{}
+	wgProducer := sync.WaitGroup{}
+	wgReceiver := sync.WaitGroup{}
 	messages := make(chan string, 3)
 
-	wg.Add(1)
-	go produceMessages(messages, &wg)
-	wg.Add(1)
-	go produceMessagesHostname(messages, &wg)
-	wg.Add(1)
-	go produceMessagesIP(messages, &wg)
-
-	go receiveMessages(messages)
-
-	wg.Wait()
+	wgReceiver.Add(1)
+	go receiveMessages(messages, &wgReceiver)
+	wgProducer.Add(1)
+	go produceMessages(messages, &wgProducer)
+	wgProducer.Add(1)
+	go produceMessagesHostname(messages, &wgProducer)
+	wgProducer.Add(1)
+	go produceMessagesIP(messages, &wgProducer)
 	
+	wgProducer.Wait() // Wait for all producer goroutines to complete
+
+	wgReceiver.Add(1)
+	go closeWhenDone(messages, &wgReceiver)
+
+	wgReceiver.Wait() // Wait for all receiver goroutines to complete
 }
 
 func sendMessage(message string, messages chan<- string) {
 	messages <- message
 }
 
-func receiveMessages(messages <-chan string) {
+func receiveMessages(messages <-chan string, wg *sync.WaitGroup) {
+	defer wg.Done()
+	
 	for message := range messages {
+		time.Sleep(100 * time.Millisecond)
 		fmt.Println("Received message:", message)
 	}
+	
 }
 
 func produceMessages(messages chan<- string, wg *sync.WaitGroup) {
@@ -55,4 +65,10 @@ func produceMessagesIP(messages chan<- string, wg *sync.WaitGroup) {
 	for _, message := range messageList {
 		sendMessage(message, messages)
 	}
+}
+
+func closeWhenDone(messages chan string, wg *sync.WaitGroup) {
+	defer wg.Done()
+	fmt.Println("Closing Messages Channel")
+	close(messages)
 }
