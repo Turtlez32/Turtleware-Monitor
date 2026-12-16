@@ -7,19 +7,11 @@ import (
 func main() {
 	messages := make(chan string, 3)
 
-	sendMessage("Hello", messages)
-	sendMessage("World", messages)
-	sendMessage("Turtleware", messages)
+	go produceMessages(messages)
 
-	fmt.Printf("Message Length: %d\n", len(messages))
-	fmt.Printf("Message Size: %d\n", cap(messages))
-
-	receiveMessage(messages)
-	receiveMessage(messages)
-	receiveMessage(messages)
-
-	fmt.Printf("Message Length: %d\n", len(messages))
-	fmt.Printf("Message Size: %d\n", cap(messages))
+	for message := range messages {
+		fmt.Println("Received message:", message)
+	}
 }
 
 func sendMessage(message string, messages chan<- string) {
@@ -29,4 +21,13 @@ func sendMessage(message string, messages chan<- string) {
 func receiveMessage(messages <-chan string) {
 	message := <-messages
 	fmt.Println(message)
+}
+
+func produceMessages(messages chan<- string) {
+	messageList := []string{"Hello", "World", "Turtleware", "Monitor", "System"}
+
+	for _, message := range messageList {
+		messages <- message
+	}
+	close(messages)
 }
