@@ -89,7 +89,7 @@ func printHost(host *Host) {
 
 	if host.status == Online {
 		fmt.Printf("  Latency: %.2f ms\n", host.latency)
-	} else if host.status == Unchecked {
+	} else  {
 		fmt.Printf("  Latency: N/A\n")
 	}
 
@@ -113,15 +113,12 @@ func getHostStatus(status HostStatus) string {
 
 func validateHost(host *Host) error {
 	if host.hostname == "" {
-		host.status = Invalid
 		return errors.New("hostname cannot be empty")
 	}
 	if host.hostIP == "" {
-		host.status = Invalid
 		return errors.New("host IP cannot be empty")
 	}
 	if host.hostPort <= 0 || host.hostPort > 65535 {
-		host.status = Invalid
 		return errors.New("host port must be between 1 and 65535")
 	}
 
