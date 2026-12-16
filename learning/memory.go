@@ -21,6 +21,6 @@ func addtonumber(num int) int {
 }
 
 func addtonumberPointer(num *int) int {
-	*num = 20
+	*num += 10
 	return *num
 }
