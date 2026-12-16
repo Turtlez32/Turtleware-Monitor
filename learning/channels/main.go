@@ -27,7 +27,7 @@ func produceMessages(messages chan<- string) {
 	messageList := []string{"Hello", "World", "Turtleware", "Monitor", "System"}
 
 	for _, message := range messageList {
-		messages <- message
+		sendMessage(message, messages)
 	}
 	close(messages)
 }
