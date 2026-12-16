@@ -48,8 +48,8 @@ func main() {
 			hostPort: 443},
 		{
 			hostname: "test",
-			hostIP:   "10.3.40.33",
-			hostPort: 122},
+			hostIP:   "0",
+			hostPort: 0},
 	}
 
 	results := make(chan Host, 3)
@@ -87,10 +87,10 @@ func printHost(host *Host) {
 	fmt.Printf("  Host Port: %v\n", host.hostPort)
 	fmt.Printf("  Host Status: %s\n", getHostStatus(host.status))
 
-	if host.status == Offline {
-		fmt.Printf("  Latency: N/A\n")
-	} else {
+	if host.status == Online {
 		fmt.Printf("  Latency: %.2f ms\n", host.latency)
+	} else if host.status == Unchecked {
+		fmt.Printf("  Latency: N/A\n")
 	}
 
 }
@@ -103,7 +103,7 @@ func getHostStatus(status HostStatus) string {
 	case Offline:
 		return "Offline"
 	case Invalid:
-		return "Unknown"
+		return "Invalid"
 	case Unchecked:
 		return "Unchecked"
 	default:
@@ -133,11 +133,11 @@ func checkHost(host *Host) (HostStatus, float64, error) {
 	start := time.Now()
 	conn, err := net.DialTimeout("tcp", destination, 2*time.Second)
 	if err != nil {
-		return 2, 0, err
+		return Offline, 0, err
 	}
 	defer conn.Close()
 
-	return 1, time.Since(start).Seconds() * 1000, nil
+	return Online, time.Since(start).Seconds() * 1000, nil
 }
 
 func monitorHost(host *Host, wg *sync.WaitGroup, results chan<- Host) {
@@ -147,6 +147,11 @@ func monitorHost(host *Host, wg *sync.WaitGroup, results chan<- Host) {
 	fmt.Printf("Monitoring Host: %s\n", host.hostname)
 	if err := validateHost(host); err != nil {
 		fmt.Printf("Error validating host %s: %v\n", host.hostname, err)
+
+		host.status = Invalid
+		host.latency = 0
+
+		results <- *host // Send the updated host back to the main goroutine
 		return
 	}
 
