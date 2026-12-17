@@ -1,24 +1,26 @@
 package main
 
-import "fmt"
-
-func receiveResults(results <-chan Host) {
+import (
+	"fmt"
+	"turtleware-monitor/monitor"
+)
+func receiveResults(results <-chan monitor.Host) {
 	for host := range results {
 		printHost(&host)
 		fmt.Println()
 	}
 }
 
-func getHostStatus(status HostStatus) string {
+func getHostStatus(status monitor.HostStatus) string {
 
 	switch status {
-	case Online:
+	case monitor.Online:
 		return "Online"
-	case Offline:
+	case monitor.Offline:
 		return "Offline"
-	case Invalid:
+	case monitor.Invalid:
 		return "Invalid"
-	case Unchecked:
+	case monitor.Unchecked:
 		return "Unchecked"
 	default:
 		return "Unknown"
@@ -29,14 +31,14 @@ func printHeader(name, version string) {
 	fmt.Printf("%s v%s \n", name, version)
 }
 
-func printHost(host *Host) {
-	fmt.Println("  Host Name:", host.hostname)
-	fmt.Println("  Host IP:", host.hostIP)
-	fmt.Printf("  Host Port: %v\n", host.hostPort)
-	fmt.Printf("  Host Status: %s\n", getHostStatus(host.status))
+func printHost(host *monitor.Host) {
+	fmt.Println("  Host Name:", host.Hostname)
+	fmt.Println("  Host IP:", host.HostIP)
+	fmt.Printf("  Host Port: %v\n", host.HostPort)
+	fmt.Printf("  Host Status: %s\n", getHostStatus(host.Status))
 
-	if host.status == Online {
-		fmt.Printf("  Latency: %.2f ms\n", host.latency)
+	if host.Status == monitor.Online {
+		fmt.Printf("  Latency: %.2f ms\n", host.Latency)
 	} else {
 		fmt.Printf("  Latency: N/A\n")
 	}

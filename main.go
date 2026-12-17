@@ -4,35 +4,36 @@ import (
 	"fmt"
 	"sync"
 	"time"
+	"turtleware-monitor/monitor"
 )
 
 func main() {
 	wg := sync.WaitGroup{}
 
-	hosts := []Host{
+	hosts := []monitor.Host{
 		{
-			hostname: "TrueNAS",
-			hostIP:   "10.3.40.174",
-			hostPort: 443},
+			Hostname: "TrueNAS",
+			HostIP:   "10.3.40.174",
+			HostPort: 443},
 		{
-			hostname: "UDM PRO",
-			hostIP:   "10.0.40.1",
-			hostPort: 443},
+			Hostname: "UDM PRO",
+			HostIP:   "10.0.40.1",
+			HostPort: 443},
 		{
-			hostname: "AdGuard",
-			hostIP:   "10.3.40.33",
-			hostPort: 443},
+			Hostname: "AdGuard",
+			HostIP:   "10.3.40.33",
+			HostPort: 443},
 		{
-			hostname: "Pihole",
-			hostIP:   "10.3.40.6",
-			hostPort: 443},
+			Hostname: "Pihole",
+			HostIP:   "10.3.40.6",
+			HostPort: 443},
 		{
-			hostname: "test",
-			hostIP:   "0",
-			hostPort: 0},
+			Hostname: "test",
+			HostIP:   "0",
+			HostPort: 0},
 	}
 
-	results := make(chan Host, 3)
+	results := make(chan monitor.Host, 3)
 
 	const appName = "Turtleware Monitor"
 	const appVersion = "0.0.1"
@@ -44,10 +45,10 @@ func main() {
 	for i := range hosts {
 		host := &hosts[i] // Get a pointer to the current host in the slice
 		wg.Add(1)
-		go monitorHost(host, &wg, results)
+		go monitor.MonitorHost(host, &wg, results)
 	}
 
-	go closeWhenDone(results, &wg)
+	go monitor.CloseWhenDone(results, &wg)
 
 	receiveResults(results)
 
