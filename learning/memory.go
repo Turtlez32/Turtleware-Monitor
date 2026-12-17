@@ -9,7 +9,6 @@ func main() {
 	fmt.Println(number)
 	fmt.Println(&number)
 
-	
 	fmt.Printf("Passed Value Addition: %v\n", addtonumber(number))
 	fmt.Printf("number after addtonumber: %v\n", number)
 	fmt.Printf("Passed Memory Pointer Addition: %v\n", addtonumberPointer(&number))

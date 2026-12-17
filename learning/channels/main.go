@@ -10,11 +10,11 @@ func main() {
 
 	// 1. Create the producer WaitGroup.
 	wgProducer := sync.WaitGroup{}
-	
-    // 2. Create the buffered channel.
+
+	// 2. Create the buffered channel.
 	messages := make(chan string, 3)
 
-    // 3. Register all three producers.
+	// 3. Register all three producers.
 	wgProducer.Add(1)
 	go produceMessages(messages, &wgProducer)
 	wgProducer.Add(1)
@@ -22,15 +22,15 @@ func main() {
 	wgProducer.Add(1)
 	go produceMessagesIP(messages, &wgProducer)
 
-    // 4. Launch all three producer goroutines.
+	// 4. Launch all three producer goroutines.
 
-    // 5. Launch the closeWhenDone function
+	// 5. Launch the closeWhenDone function
 	go closeWhenDone(messages, &wgProducer)
 
-    // 6. Call receiveMessages normally.
+	// 6. Call receiveMessages normally.
 	receiveMessages(messages)
 
-    // 7. Print "All messages processed".
+	// 7. Print "All messages processed".
 	fmt.Println("All messages processed")
 }
 
@@ -43,7 +43,7 @@ func receiveMessages(messages <-chan string) {
 		time.Sleep(100 * time.Millisecond)
 		fmt.Println("Received message:", message)
 	}
-	
+
 }
 
 func produceMessages(messages chan<- string, wg *sync.WaitGroup) {
@@ -73,9 +73,9 @@ func produceMessagesIP(messages chan<- string, wg *sync.WaitGroup) {
 
 func closeWhenDone(messages chan<- string, wg *sync.WaitGroup) {
 
-    // 1. Wait for all producers to finish.
-    wg.Wait()
+	// 1. Wait for all producers to finish.
+	wg.Wait()
 
-    // 2. Close the channel.
-    close(messages)
+	// 2. Close the channel.
+	close(messages)
 }
