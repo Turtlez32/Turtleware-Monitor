@@ -1,10 +1,11 @@
-package main
+package display
 
 import (
 	"fmt"
 	"turtleware-monitor/monitor"
 )
-func receiveResults(results <-chan monitor.Host) {
+
+func ReceiveResults(results <-chan monitor.Host) {
 	for host := range results {
 		printHost(&host)
 		fmt.Println()
@@ -27,7 +28,7 @@ func getHostStatus(status monitor.HostStatus) string {
 	}
 }
 
-func printHeader(name, version string) {
+func PrintHeader(name, version string) {
 	fmt.Printf("%s v%s \n", name, version)
 }
 

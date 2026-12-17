@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sync"
 	"time"
+	"turtleware-monitor/display"
 	"turtleware-monitor/monitor"
 )
 
@@ -37,7 +38,7 @@ func main() {
 
 	const appName = "Turtleware Monitor"
 	const appVersion = "0.0.1"
-	printHeader(appName, appVersion)
+	display.PrintHeader(appName, appVersion)
 	fmt.Println("Monitoring Hosts: ", len(hosts))
 
 	startTime := time.Now()
@@ -50,7 +51,7 @@ func main() {
 
 	go monitor.CloseWhenDone(results, &wg)
 
-	receiveResults(results)
+	display.ReceiveResults(results)
 
 	completionTime := time.Since(startTime)
 
